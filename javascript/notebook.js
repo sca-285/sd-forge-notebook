@@ -511,11 +511,25 @@
       this.toasts = el("div", { class: "nb-toasts", "aria-live": "polite" });
       this.main = el("div", { class: "nb-main" }, this.toolbar, this.banner, this.panes, this.empty, this.popup, this.toasts);
       this.root.append(this.side, this.main);
-      this.root.addEventListener("pointerdown", (event) => {
+      this.onPointerDown = (event) => {
         if (!this.popup.hidden && !this.popup.contains(event.target) && !event.target.closest(".nb-popup-opener")) this.closePopup();
-      });
+      };
+      this.root.addEventListener("pointerdown", this.onPointerDown);
       this.applyLayout();
       this.renderList();
+    }
+
+    // Gradio 6 mounts a tab lazily and may unmount and remount it: the editor,
+    // with whatever is open and unsaved in it, moves into the new mount point
+    attach(root) {
+      if (!root || root === this.root) return;
+      const old = this.root;
+      old.removeEventListener("pointerdown", this.onPointerDown);
+      root.textContent = "";
+      for (const name of old.classList) root.classList.add(name);
+      while (old.firstChild) root.append(old.firstChild);
+      this.root = root;
+      this.root.addEventListener("pointerdown", this.onPointerDown);
     }
 
     // -------------------------------------------------------------- layout
@@ -1237,9 +1251,9 @@
       this.insertMarkdown((url ? `![Generated image](${url})\n\n` : "") + "```params\n" + infotext.trim() + "\n```\n", true);
     }
 
-    send(infotext, tab) {
+    async send(infotext, tab) {
       try {
-        X.sendToTab(infotext, tab);
+        await X.sendToTab(infotext, tab);
         if (!Float.box.hidden && this === Float.view) Float.minimise(true);
       } catch (error) {
         this.flash(error.message);
@@ -1664,14 +1678,41 @@
 
   function start() {
     const app = typeof gradioApp === "function" ? gradioApp() : document;
-    const mount = app.querySelector("#notebook-root");
-    // Gradio's "prose" text styles are meant for its Markdown and HTML blocks, not for an editor
-    if (mount) for (let node = mount.parentElement; node && node !== app; node = node.parentElement) node.classList.remove("prose");
-    let tabView = null;
-    if (mount) tabView = new View(mount, { compact: false, key: "tabView" });
+    window.notebook = { Notes, Float, tabView: null, cleanHtml: window.NotebookRich.cleanHtml };     // for other extensions and for tests
+    let loadError = null;
+
+    // The tab's mount point is there at load on Gradio 3 and 4. Gradio 6 (new reForge, Neo's
+    // gradio6 branch) builds a tab only when it is first opened and may rebuild it later.
+    function mountTab() {
+      const mount = app.querySelector("#notebook-root");
+      const tabView = window.notebook.tabView;
+      if (!mount || (tabView && mount === tabView.root)) return;
+      // Gradio's "prose" text styles are meant for its Markdown and HTML blocks, not for an editor
+      for (let node = mount.parentElement; node && node !== app; node = node.parentElement) {
+        if (node.classList) node.classList.remove("prose");
+      }
+      if (tabView) tabView.attach(mount);
+      else window.notebook.tabView = new View(mount, { compact: false, key: "tabView" });
+      if (loadError) window.notebook.tabView.root.textContent = "Notebook: " + loadError;
+    }
+
     Float.build();
+    mountTab();
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        mountTab();
+      });
+    }).observe(app, { childList: true, subtree: true });
+    if (typeof onUiTabChange === "function") onUiTabChange(mountTab);
+
     Notes.refresh().catch((error) => {
-      if (mount) mount.textContent = "Notebook: " + error.message;
+      loadError = error.message;
+      const tabView = window.notebook.tabView;
+      if (tabView) tabView.root.textContent = "Notebook: " + loadError;
     });
     setInterval(() => {
       if (!document.hidden) Notes.poll().catch(() => undefined);
@@ -1706,7 +1747,6 @@
       event.preventDefault();
       event.returnValue = "";
     });
-    window.notebook = { Notes, Float, tabView, cleanHtml: window.NotebookRich.cleanHtml };     // for other extensions and for tests
   }
 
   if (typeof onUiLoaded === "function") onUiLoaded(start);

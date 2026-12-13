@@ -157,17 +157,26 @@
 
   // Put parameters into txt2img / img2img, the way PNG Info's "Send to" does:
   // the text goes into the prompt box, and the ↙ button spreads it over the fields.
-  function sendToTab(infotext, tab) {
-    const prompt = app().querySelector(`#${tab}_prompt textarea`);
-    // the ↙ button of that tab ("Read generation parameters from prompt")
-    const paste = app().querySelector(`#${tab}_toprow #paste, #tab_${tab} #paste, #${tab}_paste`);
-    if (!prompt || !paste) throw new Error(`The ${tab} tab was not found.`);
+  // On Gradio 6 a tab is built only when it is first opened, so switch first
+  // and wait for its prompt box and ↙ button to be there.
+  async function sendToTab(infotext, tab) {
     const switcher = window[`switch_to_${tab}`];
     if (typeof switcher === "function") switcher();
     else {
-      const button = [...app().querySelectorAll("#tabs button")].find((b) => b.textContent.trim().toLowerCase() === tab);
+      const button = [...app().querySelectorAll('#tabs [role="tab"], #tabs > .tab-nav button')]
+        .find((b) => b.textContent.trim().toLowerCase() === tab);
       if (button) button.click();
     }
+    let prompt = null;
+    let paste = null;
+    for (let tries = 0; tries < 60; tries++) {
+      prompt = app().querySelector(`#${tab}_prompt textarea`);
+      // the ↙ button of that tab ("Read generation parameters from prompt")
+      paste = app().querySelector(`#${tab}_toprow #paste, #tab_${tab} #paste, #${tab}_paste`);
+      if (prompt && paste) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (!prompt || !paste) throw new Error(`The ${tab} tab was not found.`);
     prompt.value = infotext;
     if (typeof updateInput === "function") updateInput(prompt);
     else prompt.dispatchEvent(new Event("input", { bubbles: true }));

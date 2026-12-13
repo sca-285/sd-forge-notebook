@@ -1,5 +1,5 @@
-"""Markdown to HTML for the preview, with markdown-it-py (a Gradio dependency,
-so every WebUI has it). Raw HTML in a note is shown as text, never run.
+"""Markdown to HTML for the preview, with markdown-it-py (comes with Gradio 3/4;
+install.py adds it where it is missing). Raw HTML in a note is shown as text, never run.
 
 Block elements carry data-line="<first source line, 0-based>", so a click
 on the rendered note can put the cursor on the matching line, and a click

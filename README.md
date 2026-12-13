@@ -1,6 +1,6 @@
 # Stable Diffusion Forge Notebook
 
-Notes for **Forge**, **reForge** and **Forge Classic (Neo)**. Write down prompts, seeds, settings and what worked, without leaving the WebUI.
+Notes for **Forge**, **reForge** and **Forge Classic (Neo)**. Write down prompts, seeds, settings and what worked, without leaving the WebUI. Works on Gradio 3.41, 4.40 and Gradio 6 (the new reForge, Neo's gradio6 branch).
 
 - A **Notebook** tab.
 - A **floating window** on every tab. Open it with the round button at the bottom right or **Alt+N**. Drag it by its title bar, resize it from the corner, and double-click the title bar to minimise it. It remembers its size, place and open note.
@@ -91,7 +91,7 @@ When the WebUI runs with a login (`--gradio-auth`), only logged-in users can rea
 
 - [Zetaphor/sd-library-notes](https://github.com/Zetaphor/sd-library-notes) showed Markdown notes inside the WebUI first.
 - The click-to-edit Markdown notes follow ComfyUI's Markdown note node.
-- The preview uses [markdown-it-py](https://github.com/executablebooks/markdown-it-py), which comes with Gradio.
+- The preview uses [markdown-it-py](https://github.com/executablebooks/markdown-it-py). It comes with Gradio 3 and 4; on Gradio 6 `install.py` installs it if it is missing.
 - Thanks also to **Claude** for help building the extension.
 
 ## Licence
