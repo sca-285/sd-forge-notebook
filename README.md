@@ -13,6 +13,8 @@ Notes for **Forge**, **reForge** and **Forge Classic (Neo)**. Write down prompts
 | Import | `.md` | `.txt` (one paragraph per line) and `.html` |
 | Export | `.md`, or a web page `.html` | web page `.html` (opens in any browser and in Word), or plain text `.txt` |
 
+![A Markdown note, source and formatted side by side](docs/markdown.webp)
+
 ## Install
 
 Extensions → Install from URL, or copy the `sd-webui-notebook` folder into `extensions/`. Restart the WebUI.
@@ -29,6 +31,8 @@ git clone https://github.com/sca-285/sd-forge-notebook.git
 - The split button shows the Markdown and the formatted note side by side (tab only).
 
 ## Rich-text notes
+
+![A rich-text note started from the LoRA test template](docs/rich-text.webp)
 
 The page is shown white, the way it looks when exported, in a frame of its own so the WebUI's theme cannot change it.
 
